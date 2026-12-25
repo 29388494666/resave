@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReSave · 收藏复活计划（桌面演示版）</title>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{
+  --cream:#FBF3DC; --cream2:#FFF9EA; --paper:#FFFDF5;
+  --pink:#E06A92; --pink-d:#C94F6D; --pink-l:#F7C9D8;
+  --teal:#6FBFB8; --teal-d:#4EA79F; --teal-l:#CDEBE7;
+  --olive:#A9BC45; --olive-d:#8CA132;
+  --mustard:#F2C94C; --mustard-d:#E0AC2B;
+  --ink:#5B4A56; --ink-soft:#9A8290;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:17px}
+body{
+  font-family:"ZCOOL KuaiLe","Yuanti SC","YouYuan","Microsoft YaHei",sans-serif;
+  background:var(--cream);
+  background-image:radial-gradient(#F0DFC0 2.4px,transparent 3px);
+  background-size:34px 34px;
+  min-height:100vh;color:var(--ink);
+}
+.deco{position:fixed;pointer-events:none;z-index:0;user-select:none;opacity:.9}
+.d1{top:8%;left:4%;font-size:34px;color:var(--mustard);transform:rotate(-12deg)}
+.d2{top:14%;right:5%;font-size:30px;color:var(--pink);transform:rotate(15deg)}
+.d3{bottom:16%;left:5%;font-size:32px;color:var(--teal);transform:rotate(8deg)}
+.d4{bottom:10%;right:6%;font-size:28px;color:var(--olive);transform:rotate(-18deg)}
+.d5{top:52%;left:2%;font-size:22px;color:var(--pink-l)}
+.d6{top:44%;right:2.5%;font-size:24px;color:var(--teal-l)}
+
+/* ===== 顶栏（锯齿边） ===== */
+.appbar{background:var(--pink);color:#fff;position:relative;z-index:2}
+.appbar::after{
+  content:"";position:absolute;top:100%;left:0;right:0;height:18px;
+  background:radial-gradient(circle at 15px 0,var(--pink) 14px,transparent 15px);
+  background-size:30px 18px;background-repeat:repeat-x;z-index:5;
+}
+.appbar .inner{
+  max-width:1280px;margin:0 auto;padding:18px 32px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.logo{font-size:34px;letter-spacing:2px;text-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.logo small{display:block;font-size:13px;opacity:.92;letter-spacing:6px}
+.appbar .right{display:flex;align-items:center;gap:14px}
+.goal-pill{
+  font-family:inherit;background:var(--mustard);color:var(--ink);border:3px solid var(--ink);
+  border-radius:999px;padding:9px 20px;font-size:15px;cursor:pointer;
+  box-shadow:3.5px 3.5px 0 rgba(0,0,0,.18);transition:transform .15s;
+}
+.goal-pill:hover{transform:rotate(-1.5deg)}
+.goal-pill:active{transform:scale(.94)}
+
+/* ===== 布局 ===== */
+.layout{
+  position:relative;z-index:2;max-width:1280px;margin:0 auto;
+  display:flex;gap:24px;padding:34px 32px 40px;align-items:flex-start;
+}
+.sidebar{flex:none;width:230px;position:sticky;top:24px}
+.side-nav{display:flex;flex-direction:column;gap:12px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;font-family:inherit;font-size:16.5px;
+  padding:14px 18px;border-radius:18px;border:3px solid transparent;background:transparent;
+  color:var(--ink-soft);cursor:pointer;text-align:left;transition:all .18s;
+}
+.nav-item .ic{font-size:24px;filter:grayscale(.5);transition:transform .2s}
+.nav-item:hover{background:#ffffff88}
+.nav-item.on{
+  background:#fff;border-color:var(--ink);color:var(--pink-d);
+  box-shadow:5px 5px 0 rgba(201,79,109,.25);transform:rotate(-1deg);
+}
+.nav-item.on .ic{filter:none;transform:scale(1.15)}
+.side-note{
+  margin-top:20px;background:var(--teal-l);border:3px dashed var(--teal-d);
+  border-radius:18px;padding:14px 16px;font-size:13px;color:var(--teal-d);
+  line-height:1.7;transform:rotate(1deg);
+}
+.side-note b{font-size:14px}
+
+/* ===== 主区域 ===== */
+main{flex:1;min-width:0}
+.screen{animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.sec-title{display:flex;align-items:center;gap:10px;margin:4px 2px 8px;font-size:26px}
+.sec-title .star{color:var(--mustard-d);font-size:28px}
+.sec-sub{font-size:14.5px;color:var(--ink-soft);margin:0 2px 22px;line-height:1.6}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+
+/* ===== 贴纸卡片 ===== */
+.sticker{
+  position:relative;background:#fff;border:3.5px solid var(--teal-d);
+  border-radius:24px;padding:20px 20px 18px;
+  box-shadow:6px 6px 0 rgba(78,167,159,.25);
+  display:flex;flex-direction:column;
+}
+.sticker::before{
+  content:"";position:absolute;inset:7px;border:2px dashed rgba(78,167,159,.4);
+  border-radius:16px;pointer-events:none;
+}
+.sticker.pink{border-color:var(--pink-d);box-shadow:6px 6px 0 rgba(201,79,109,.22)}
+.sticker.pink::before{border-color:rgba(201,79,109,.35)}
+.sticker.olive{border-color:var(--olive-d);box-shadow:6px 6px 0 rgba(140,161,50,.22)}
+.sticker.olive::before{border-color:rgba(140,161,50,.35)}
+.sticker.yellow{border-color:var(--mustard-d);box-shadow:6px 6px 0 rgba(224,172,43,.22)}
+.sticker.yellow::before{border-color:rgba(224,172,43,.4)}
+
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-title{font-size:18.5px;line-height:1.4;flex:1}
+.tag{
+  flex:none;font-size:12.5px;padding:4px 13px;border-radius:999px;border:2.5px solid var(--ink);
+  background:var(--mustard);color:var(--ink);transform:rotate(3deg);
+}
+.card-meta{font-size:13px;color:var(--ink-soft);margin:9px 0 12px;line-height:1.6}
+.reason{
+  background:var(--cream2);border-radius:14px;padding:11px 13px;font-size:14px;
+  color:var(--ink);border:2px dashed var(--mustard-d);margin-bottom:14px;line-height:1.65;flex:1;
+}
+.reason b{color:var(--pink-d)}
+.badge{font-size:11.5px;padding:3px 10px;border-radius:999px;border:2px solid;margin-left:8px;white-space:nowrap}
+.b-new{color:var(--pink-d);border-color:var(--pink-d);background:var(--pink-l)}
+.b-later{color:var(--mustard-d);border-color:var(--mustard-d);background:#FDF0CE}
+.b-used{color:var(--olive-d);border-color:var(--olive-d);background:#EAF2CB}
+.b-arch{color:var(--ink-soft);border-color:var(--ink-soft);background:#F1ECE4}
+
+/* ===== 按钮 ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font-family:inherit;font-size:15px;cursor:pointer;border-radius:999px;
+  border:3px solid var(--ink);padding:10px 20px;background:var(--pink);color:#fff;
+  box-shadow:4px 4px 0 rgba(91,74,86,.35);transition:transform .12s,box-shadow .12s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(91,74,86,.35)}
+.btn.teal{background:var(--teal)}
+.btn.olive{background:var(--olive)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.mustard{background:var(--mustard);color:var(--ink)}
+.btn.sm{font-size:13.5px;padding:8px 15px;border-width:2.5px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.add-big{
+  width:100%;margin-top:22px;font-size:17px;padding:15px;
+  border-style:dashed;background:#fff;color:var(--pink-d);border-color:var(--pink-d);
+}
+
+/* ===== 搜索与筛选 ===== */
+.toolbar{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.search{
+  flex:1;font-family:inherit;font-size:15.5px;padding:12px 20px;border-radius:999px;
+  border:3px solid var(--ink);background:#fff;color:var(--ink);outline:none;
+  box-shadow:4px 4px 0 rgba(91,74,86,.18);
+}
+.search::placeholder{color:var(--ink-soft)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.chip{
+  font-size:14px;padding:7px 17px;border-radius:999px;border:2.5px solid var(--teal-d);
+  background:#fff;color:var(--teal-d);cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 rgba(91,74,86,.3)}
+
+/* ===== 详情弹窗（大号 Y2K 窗口） ===== */
+.mask{position:fixed;inset:0;background:rgba(91,74,86,.45);z-index:50;display:none;align-items:center;justify-content:center;padding:28px}
+.mask.show{display:flex}
+.win{
+  width:min(860px,94vw);max-height:90vh;overflow-y:auto;background:var(--paper);
+  border:3.5px solid var(--ink);border-radius:20px;
+  box-shadow:10px 10px 0 rgba(0,0,0,.25);animation:pop .3s cubic-bezier(.34,1.56,.64,1);
+  scrollbar-width:none;
+}
+.win::-webkit-scrollbar{display:none}
+.win-bar{
+  background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;font-size:16.5px;position:sticky;top:0;z-index:2;
+}
+.win-bar .dots{display:flex;gap:7px;align-items:center}
+.win-bar .dots i{width:14px;height:14px;border-radius:4px;border:2.5px solid #fff;display:block}
+.win-bar .dots i.y{background:var(--mustard)}
+.win-bar .dots i.g{background:var(--olive);cursor:pointer}
+.win-bar .dots i.g:hover{transform:scale(1.15)}
+.win-body{padding:24px 26px}
+.tape{
+  display:inline-block;background:var(--pink-l);border:2.5px dashed var(--pink-d);
+  padding:5px 18px;border-radius:8px;transform:rotate(-2deg);font-size:13.5px;color:var(--pink-d);margin-bottom:14px;
+}
+.kcard{
+  background:repeating-linear-gradient(#fff 0 36px,#F6EFDC 36px 37px);
+  border:3.5px solid var(--mustard-d);border-radius:20px;padding:20px 22px;margin:18px 0;
+  box-shadow:6px 6px 0 rgba(224,172,43,.25);
+}
+.kcard h4{font-size:16px;color:var(--mustard-d);margin-bottom:10px}
+.point{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;font-size:15.5px;border-bottom:2px dotted #E8D9B8}
+.point:last-child{border-bottom:none}
+.point .add{
+  flex:none;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--ink);
+  background:var(--olive);color:#fff;font-size:18px;cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;box-shadow:2.5px 2.5px 0 rgba(91,74,86,.3);
+}
+.point .add:active{transform:scale(.9)}
+.point .add.done{background:var(--teal-l);color:var(--teal-d);border-color:var(--teal-d);pointer-events:none}
+.fb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+
+/* ===== 进度（复古分段条） ===== */
+.seg{display:flex;gap:4px;margin:12px 0 6px}
+.seg i{flex:1;height:20px;border-radius:5px;background:#EFE6CF;border:2px solid #DCCBA6}
+.seg i.on{background:var(--olive);border-color:var(--olive-d)}
+.stat-row{display:flex;justify-content:space-around;text-align:center;margin:8px 0}
+.stat b{display:block;font-size:38px;color:var(--pink-d);line-height:1.15}
+.stat span{font-size:13px;color:var(--ink-soft)}
+
+/* ===== 待办 / 记录 / 设置 ===== */
+.todo{display:flex;align-items:center;gap:12px;padding:11px 4px;font-size:15px;border-bottom:2px dotted #E8D9B8}
+.todo:last-child{border-bottom:none}
+.todo .box{
+  flex:none;width:24px;height:24px;border-radius:8px;border:3px solid var(--teal-d);
+  background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:14px;
+}
+.todo .box.on{background:var(--teal);color:#fff}
+.todo .txt.done{color:var(--ink-soft);text-decoration:line-through}
+.todo .time{margin-left:auto;font-size:12px;color:var(--ink-soft);flex:none}
+.switch{position:relative;width:62px;height:34px;flex:none;cursor:pointer}
+.switch input{display:none}
+.switch .tr{position:absolute;inset:0;background:#E8DEC9;border:3px solid var(--ink);border-radius:999px;transition:background .2s}
+.switch .kn{position:absolute;top:3px;left:5px;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--ink);transition:left .2s}
+.switch input:checked + .tr{background:var(--olive)}
+.switch input:checked + .tr + .kn{left:29px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 2px;border-bottom:2px dotted #E8D9B8;font-size:16px}
+.set-row:last-child{border-bottom:none}
+.set-row small{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:3px}
+
+/* ===== Toast ===== */
+#toast{
+  position:fixed;left:50%;bottom:6vh;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;font-size:15.5px;padding:14px 26px;border-radius:999px;
+  border:3px solid #fff;box-shadow:5px 5px 0 rgba(0,0,0,.25);opacity:0;pointer-events:none;
+  transition:all .3s cubic-bezier(.34,1.56,.64,1);z-index:99;max-width:80vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== Loading ===== */
+#loader{position:fixed;inset:0;background:var(--cream);z-index:100;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+#loader.hide{opacity:0;pointer-events:none}
+.load-win{width:min(380px,84vw);background:var(--paper);border:3.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:10px 10px 0 rgba(0,0,0,.2)}
+.load-bar-h{background:var(--teal);color:#fff;font-size:14px;padding:10px 18px;letter-spacing:2px}
+.load-body{padding:26px 22px;text-align:center;font-size:15px;color:var(--ink-soft)}
+.load-segs{display:flex;gap:5px;margin-top:18px}
+.load-segs i{flex:1;height:20px;border-radius:5px;background:#EFE6CF;border:2px solid #DCCBA6}
+.load-segs i.on{background:var(--olive);border-color:var(--olive-d);animation:fill .18s}
+@keyframes fill{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+
+.empty{text-align:center;padding:44px 12px;color:var(--ink-soft);font-size:15px;grid-column:1/-1}
+.empty .big{font-size:48px;display:block;margin-bottom:10px}
+
+/* ===== 添加收藏弹窗 ===== */
+.win.add{width:min(480px,92vw)}
+.win.add .win-bar{background:var(--teal)}
+.tabs{display:flex;gap:10px;margin-bottom:16px}
+.tab{
+  flex:1;text-align:center;font-size:14px;padding:9px 4px;border-radius:14px;cursor:pointer;
+  border:2.5px solid var(--teal-d);background:#fff;color:var(--teal-d);font-family:inherit;
+}
+.tab.on{background:var(--teal);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 rgba(91,74,86,.3)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13.5px;margin-bottom:6px;color:var(--ink)}
+.field input,.field textarea,.field select{
+  width:100%;font-family:inherit;font-size:15px;padding:11px 14px;border-radius:14px;
+  border:3px solid var(--ink);background:#fff;color:var(--ink);outline:none;resize:none;
+}
+
+@media (max-width:980px){
+  .grid3{grid-template-columns:1fr 1fr}
+  .fb-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  html{font-size:15px}
+  .layout{flex-direction:column;padding:22px 16px}
+  .sidebar{width:100%;position:static}
+  .side-nav{flex-direction:row}
+  .nav-item{flex:1;justify-content:center;padding:11px 8px;font-size:14px}
+  .side-note{display:none}
+  .grid3,.grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<span class="deco d1">✦</span><span class="deco d2">★</span>
+<span class="deco d3">✿</span><span class="deco d4">✦</span>
+<span class="deco d5">●</span><span class="deco d6">♪</span>
+
+<!-- Loading -->
+<div id="loader">
+  <div class="load-win">
+    <div class="load-bar-h">プロジェクト ロード 中……</div>
+    <div class="load-body">
+      Loading……… 正在唤醒你的收藏 ✦
+      <div class="load-segs" id="loadSegs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 顶栏 -->
+<header class="appbar">
+  <div class="inner">
+    <div class="logo">ReSave<small>收藏复活计划</small></div>
+    <div class="right">
+      <button class="goal-pill" id="goalPill" onclick="cycleGoal()">🎯 本周目标：课堂汇报</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- 侧边导航 -->
+  <aside class="sidebar">
+    <nav class="side-nav">
+      <button class="nav-item" data-tab="home" onclick="go('home')"><span class="ic">🏠</span>今日复活</button>
+      <button class="nav-item" data-tab="lib" onclick="go('lib')"><span class="ic">⭐</span>我的收藏</button>
+      <button class="nav-item" data-tab="mine" onclick="go('mine')"><span class="ic">🍓</span>我的进度</button>
+    </nav>
+    <div class="side-note">
+      <b>✦ 设计原则</b><br>
+      主动权归用户：不需要的内容可以不复活，不设强制清理期限，提醒随时可关。
+    </div>
+  </aside>
+
+  <!-- 主区域 -->
+  <main id="view"></main>
+</div>
+
+<!-- 复活详情弹窗 -->
+<div class="mask" id="detailMask">
+  <div class="win">
+    <div class="win-bar">
+      <span id="detailBarTitle">✦ 复活详情</span>
+      <span class="dots"><i></i><i class="y"></i><i class="g" onclick="closeDetail()" title="关闭"></i></span>
+    </div>
+    <div class="win-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- 添加收藏弹窗 -->
+<div class="mask" id="addMask">
+  <div class="win add">
+    <div class="win-bar"><span>✦ 添加一条收藏</span><span class="dots"><i></i><i class="y"></i><i class="g" onclick="closeAdd()"></i></span></div>
+    <div class="win-body">
+      <div class="tabs">
+        <button class="tab on" data-t="link" onclick="pickType(this)">🔗 链接</button>
+        <button class="tab" data-t="text" onclick="pickType(this)">📝 文本</button>
+        <button class="tab" data-t="shot" onclick="pickType(this)">📷 截图</button>
+      </div>
+      <div class="field"><label>标题</label><input id="fTitle" placeholder="例如：课堂汇报的 5 个开场技巧"></div>
+      <div class="field"><label id="fContentLabel">链接</label><input id="fContent" placeholder="https://……"></div>
+      <div class="field"><label>标签</label>
+        <select id="fTag"><option>学习</option><option>考研</option><option>实习</option><option>生活</option><option>健康</option><option>灵感</option></select>
+      </div>
+      <div class="field"><label>收藏目的（为什么存它）</label><textarea id="fPurpose" rows="2" placeholder="例如：下次课堂汇报用"></textarea></div>
+      <div class="btn-row" style="justify-content:flex-end">
+        <button class="btn ghost" onclick="closeAdd()">取消</button>
+        <button class="btn teal" onclick="saveAdd()">存入收藏库 ★</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= 数据 ================= */
+const STATUS = {
+  new:{t:'未复活',c:'b-new'}, later:{t:'稍后',c:'b-later'},
+  used:{t:'已使用',c:'b-used'}, archived:{t:'已归档',c:'b-arch'}
+};
+const GOALS = ['课堂汇报','考研复习','实习求职'];
+const TYPE_NAME = {link:'链接', text:'文本', shot:'截图'};
+
+const defaultState = {
+  tab:'home', detailId:null, goalIdx:0, filterTag:'全部', search:'',
+  addType:'link',
+  settings:{ remind:true, freq:'每日一次', localOnly:true },
+  collections:[
+    {id:1,title:'课堂汇报的 5 个开场技巧',tag:'学习',type:'link',source:'小红书 · 2 个月前收藏',purpose:'下次课堂汇报用',status:'new',revives:0,
+     points:['用提问开场，3 秒抓住注意力','一页只讲一个观点','结尾给出明确行动建议']},
+    {id:2,title:'PPT 排版：字体统一检查清单',tag:'学习',type:'text',source:'公众号 · 1 个月前收藏',purpose:'做汇报 PPT 时对照检查',status:'later',revives:1,
+     points:['全篇不超过两种字体','标题不小于 28pt','行距设为 1.5 倍']},
+    {id:3,title:'面试自我介绍 30 秒模板',tag:'实习',type:'shot',source:'截图 · 3 周前收藏',purpose:'秋招面试准备',status:'new',revives:0,
+     points:['结构：标签 + 经历 + 匹配点','准备一个失败案例','控制在 30 秒内']},
+    {id:4,title:'考研英语阅读方法论',tag:'考研',type:'link',source:'B站 · 2 个月前收藏',purpose:'强化阶段用',status:'archived',revives:2,
+     points:['先题后文定位','长难句划成分','错题归类复盘']},
+    {id:5,title:'京都三日游攻略（樱花季）',tag:'生活',type:'link',source:'小红书 · 半年前收藏',purpose:'毕业旅行参考',status:'new',revives:0,
+     points:['Day1 清水寺周边','Day2 岚山 + 金阁寺','Day3 伏见稻荷 + 返程']},
+    {id:6,title:'健身新手入门 8 周计划',tag:'健康',type:'text',source:'公众号 · 4 个月前收藏',purpose:'开学开始锻炼',status:'later',revives:0,
+     points:['每周 3 练，隔天进行','先学动作模式再加重量','记录每次训练内容']},
+  ],
+  todos:[ {text:'把开场的「提问法」用在汇报第一页', done:false} ],
+  activity:[ {text:'复活了「PPT 排版：字体统一检查清单」', time:'昨天'} ],
+};
+
+let S;
+try{ S = JSON.parse(localStorage.getItem('resave-v1')) || defaultState; }
+catch(e){ S = defaultState; }
+function save(){ try{ localStorage.setItem('resave-v1', JSON.stringify(S)); }catch(e){} }
+
+/* ================= 工具 ================= */
+const $ = s => document.querySelector(s);
+const goal = () => GOALS[S.goalIdx];
+const esc = s => String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 2100);
+}
+function cycleGoal(){
+  S.goalIdx = (S.goalIdx+1) % GOALS.length; save();
+  $('#goalPill').textContent = '🎯 本周目标：' + goal();
+  toast('本周目标已切换为「' + goal() + '」，复活推荐已更新 ✦');
+  render();
+}
+function matchGoal(c){
+  const g = goal();
+  if(g==='课堂汇报') return c.tag==='学习';
+  if(g==='考研复习') return c.tag==='考研';
+  if(g==='实习求职') return c.tag==='实习';
+  return false;
+}
+function reviveList(){
+  const alive = S.collections.filter(c=>c.status==='new'||c.status==='later');
+  const hit = alive.filter(matchGoal);
+  const rest = alive.filter(c=>!matchGoal(c));
+  return [...hit, ...rest].slice(0,3);
+}
+function reason(c){
+  if(matchGoal(c)) return '你本周的目标是「<b>'+goal()+'</b>」，这条「'+esc(c.tag)+'」收藏正好用得上。';
+  return '这条收藏已经沉底很久了，也许仍值得看一眼——不复活也没关系。';
+}
+
+/* ================= 渲染 ================= */
+function go(tab){ S.tab = tab; save(); render(); }
+function render(){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on', n.dataset.tab===S.tab));
+  const v = $('#view');
+  if(S.tab==='home'){ v.innerHTML = renderHome(); }
+  else if(S.tab==='lib'){ v.innerHTML = renderLib(); }
+  else { v.innerHTML = renderMine(); }
+  renderDetailOverlay();
+}
+
+function renderHome(){
+  const list = reviveList();
+  const colors=['pink','teal','olive'];
+  const cards = list.length ? list.map((c,i)=>`
+    <div class="sticker ${colors[i%3]}">
+      <div class="card-head">
+        <div class="card-title">${esc(c.title)}<span class="badge ${STATUS[c.status].c}">${STATUS[c.status].t}</span></div>
+        <span class="tag">${esc(c.tag)}</span>
+      </div>
+      <div class="card-meta">${TYPE_NAME[c.type]} · ${esc(c.source)} · 已被唤醒 ${c.revives} 次</div>
+      <div class="reason">💡 推荐理由：${reason(c)}</div>
+      <div class="btn-row">
+        <button class="btn sm" onclick="openDetail(${c.id})">开始复活 ✦</button>
+        <button class="btn sm ghost" onclick="quickLater(${c.id})">稍后提醒我</button>
+      </div>
+    </div>`).join('')
+    : `<div class="empty"><span class="big">🌱</span>没有待复活的收藏啦<br>点击下方按钮添加一条吧</div>`;
+
+  return `<div class="screen">
+    <div class="sec-title"><span class="star">✦</span>今日只复活 3 条</div>
+    <div class="sec-sub">从你自己的收藏里选出来的，不催你，看完不用也没关系。切换右上角「本周目标」，推荐会跟着变。</div>
+    <div class="grid3">${cards}</div>
+    <button class="btn mustard add-big" onclick="openAdd()">＋ 添加一条收藏（链接 / 文本 / 截图）</button>
+  </div>`;
+}
+
+function renderLib(){
+  const tags = ['全部', ...new Set(S.collections.map(c=>c.tag))];
+  const q = S.search.trim().toLowerCase();
+  const list = S.collections.filter(c =>
+    (S.filterTag==='全部' || c.tag===S.filterTag) &&
+    (!q || c.title.toLowerCase().includes(q) || (c.purpose||'').toLowerCase().includes(q))
+  );
+  const chips = tags.map(t=>`<button class="chip ${S.filterTag===t?'on':''}" onclick="setTag('${t}')">${t}</button>`).join('');
+  const cards = list.length ? list.map(c=>`
+    <div class="sticker teal">
+      <div class="card-head">
+        <div class="card-title">${esc(c.title)}<span class="badge ${STATUS[c.status].c}">${STATUS[c.status].t}</span></div>
+        <span class="tag">${esc(c.tag)}</span>
+      </div>
+      <div class="card-meta">${TYPE_NAME[c.type]} · ${esc(c.source)}${c.purpose?('<br>目的：'+esc(c.purpose)):''}</div>
+      <div class="btn-row" style="margin-top:auto">
+        <button class="btn sm teal" onclick="openDetail(${c.id})">打开详情</button>
+        ${c.status!=='archived'
+          ? `<button class="btn sm ghost" onclick="setStatus(${c.id},'archived')">归档</button>`
+          : `<button class="btn sm ghost" onclick="setStatus(${c.id},'new')">恢复</button>`}
+        <button class="btn sm ghost" onclick="removeItem(${c.id})">删除</button>
+      </div>
+    </div>`).join('')
+    : `<div class="empty"><span class="big">🔍</span>没有找到相关收藏<br>换个关键词试试？</div>`;
+
+  return `<div class="screen">
+    <div class="sec-title"><span class="star">✦</span>我的收藏库</div>
+    <div class="sec-sub">共 ${S.collections.length} 条 · 全部保存在本地，你可以随时删除</div>
+    <div class="toolbar">
+      <input class="search" placeholder="searching for ………… 🔍" value="${esc(S.search)}" oninput="S.search=this.value;render()">
+      <button class="btn pink" onclick="openAdd()">＋ 添加</button>
+    </div>
+    <div class="chips">${chips}</div>
+    <div class="grid3">${cards}</div>
+  </div>`;
+}
+
+function renderDetailOverlay(){
+  const mask = $('#detailMask');
+  const c = S.collections.find(x=>x.id===S.detailId);
+  if(!c){ mask.classList.remove('show'); return; }
+  $('#detailBarTitle').textContent = '✦ 复活详情 · ' + c.title;
+  const points = c.points.map((p,i)=>{
+    const added = S.todos.some(t=>t.from===c.id+'-'+i);
+    return `<div class="point"><span>${i+1}. ${esc(p)}</span>
+      <button class="add ${added?'done':''}" onclick="addTodo(${c.id},${i},'${esc(p).replace(/'/g,"\\'")}')">${added?'✓':'＋'}</button></div>`;
+  }).join('');
+  $('#detailBody').innerHTML = `
+    <span class="tape">${esc(c.tag)} · ${TYPE_NAME[c.type]} · ${esc(c.source)}</span>
+    <div class="sticker yellow" style="margin-bottom:0">
+      <div class="card-title" style="font-size:22px">${esc(c.title)}</div>
+      ${c.purpose?`<div class="card-meta">收藏目的：${esc(c.purpose)}</div>`:'<div class="card-meta"></div>'}
+      <div class="reason">💡 为什么现在推荐：${reason(c)}</div>
+      <div class="btn-row">
+        <button class="btn sm teal" onclick="toast('已保留来源链接，概念原型不跳转原文 ✦')">查看原文 🔗</button>
+      </div>
+    </div>
+    <div class="kcard">
+      <h4>✂︎ 知识卡片（可核对，点 ＋ 转为行动）</h4>
+      ${points}
+    </div>
+    <div class="sec-sub" style="margin-bottom:12px">用完告诉我结果，我会记住这次反馈：</div>
+    <div class="fb-grid">
+      <button class="btn olive" onclick="setStatus(${c.id},'used',true)">✓ 已使用</button>
+      <button class="btn mustard" onclick="setStatus(${c.id},'later',true)">⏰ 稍后</button>
+      <button class="btn ghost" onclick="setStatus(${c.id},'archived',true)">📦 归档</button>
+      <button class="btn ghost" onclick="removeItem(${c.id},true)">🗑 删除</button>
+    </div>`;
+  mask.classList.add('show');
+}
+
+function renderMine(){
+  const used = S.collections.filter(c=>c.status==='used').length;
+  const revivedTotal = S.collections.reduce((a,c)=>a+c.revives,0);
+  const todos = S.todos.length
+    ? S.todos.map((t,i)=>`<div class="todo">
+        <div class="box ${t.done?'on':''}" onclick="toggleTodo(${i})">${t.done?'✓':''}</div>
+        <span class="txt ${t.done?'done':''}">${esc(t.text)}</span></div>`).join('')
+    : '<div class="empty" style="padding:16px">还没有行动项，去复活一条收藏吧 🌱</div>';
+  const acts = S.activity.slice(0,8).map(a=>`<div class="todo"><span style="color:var(--teal-d)">✦</span><span class="txt">${esc(a.text)}</span><span class="time">${esc(a.time)}</span></div>`).join('')
+    || '<div class="empty" style="padding:16px">暂无记录</div>';
+  const segOn = Math.min(12, revivedTotal + used);
+  let segs=''; for(let i=0;i<12;i++) segs += `<i class="${i<segOn?'on':''}"></i>`;
+
+  return `<div class="screen">
+    <div class="sec-title"><span class="star">✦</span>我的进度</div>
+    <div class="sec-sub">只记录「用没用过」，不打分、不排名、不制造焦虑。</div>
+    <div class="grid2">
+      <div class="sticker olive">
+        <div class="stat-row">
+          <div class="stat"><b>${used}</b><span>本周已使用</span></div>
+          <div class="stat"><b>${revivedTotal}</b><span>累计复活</span></div>
+          <div class="stat"><b>${S.todos.filter(t=>t.done).length}</b><span>完成行动</span></div>
+        </div>
+        <div class="seg">${segs}</div>
+        <div class="sec-sub" style="margin:0">本周复活进度（仅供参考，没有目标值）</div>
+      </div>
+      <div class="sticker teal">
+        <div class="card-title" style="margin-bottom:8px">📋 行动清单</div>
+        ${todos}
+      </div>
+      <div class="sticker pink">
+        <div class="card-title" style="margin-bottom:8px">🍓 使用记录</div>
+        ${acts}
+      </div>
+      <div class="sticker">
+        <div class="card-title" style="margin-bottom:8px">⚙ 提醒偏好（你说了算）</div>
+        <div class="set-row"><div>每日复活提醒<small>关闭后系统不会主动打扰你</small></div>
+          <label class="switch"><input type="checkbox" ${S.settings.remind?'checked':''} onchange="toggleSet('remind')"><span class="tr"></span><span class="kn"></span></label></div>
+        <div class="set-row"><div>提醒频率<small>当前：${S.settings.freq}</small></div>
+          <button class="btn sm ghost" onclick="cycleFreq()">切换</button></div>
+        <div class="set-row"><div>仅本地保存<small>截图与收藏不上传云端</small></div>
+          <label class="switch"><input type="checkbox" ${S.settings.localOnly?'checked':''} onchange="toggleSet('localOnly')"><span class="tr"></span><span class="kn"></span></label></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= 交互逻辑 ================= */
+function openDetail(id){ S.detailId = id; save(); renderDetailOverlay(); }
+function closeDetail(){ S.detailId = null; save(); renderDetailOverlay(); }
+function quickLater(id){ setStatus(id,'later'); }
+function setStatus(id, st, fromDetail){
+  const c = S.collections.find(x=>x.id===id); if(!c) return;
+  c.status = st;
+  if(st==='used'){ c.revives += 1; log('复活并使用了「'+c.title+'」'); toast('太棒了，已标记「已使用」✦ 这条收藏活过来了！'); }
+  else if(st==='later'){ log('把「'+c.title+'」设为稍后'); toast('好的，稍后我会再轻轻地提醒你一次 ⏰'); }
+  else if(st==='archived'){ log('归档了「'+c.title+'」'); toast('已归档。它还在，只是不打扰你了 📦'); }
+  else if(st==='new'){ log('恢复了「'+c.title+'」'); toast('已恢复到待复活列表 🌱'); }
+  if(fromDetail) S.detailId = null;
+  save(); render();
+}
+function removeItem(id, fromDetail){
+  const c = S.collections.find(x=>x.id===id); if(!c) return;
+  if(!confirm('确定彻底删除「'+c.title+'」吗？此操作不可恢复。')) return;
+  S.collections = S.collections.filter(x=>x.id!==id);
+  log('彻底删除了「'+c.title+'」');
+  if(fromDetail) S.detailId = null;
+  toast('已彻底删除，本地没有保留任何副本 🗑');
+  save(); render();
+}
+function addTodo(cid, idx, text){
+  if(S.todos.some(t=>t.from===cid+'-'+idx)) return;
+  S.todos.unshift({text:text, done:false, from:cid+'-'+idx});
+  log('把要点转为行动：'+text);
+  toast('已加入行动清单，去「我的进度」查看 ✦');
+  save(); renderDetailOverlay();
+}
+function toggleTodo(i){
+  S.todos[i].done = !S.todos[i].done;
+  if(S.todos[i].done) toast('完成一个行动，棒！🌟');
+  save(); render();
+}
+function setTag(t){ S.filterTag = t; save(); render(); }
+function toggleSet(k){
+  S.settings[k] = !S.settings[k];
+  if(k==='remind') toast(S.settings.remind ? '提醒已开启（可在下面调整频率）' : '提醒已关闭，我们不会再打扰你 🌙');
+  save(); render();
+}
+function cycleFreq(){
+  const opts = ['每日一次','每周三次','每周一次'];
+  const i = (opts.indexOf(S.settings.freq)+1) % opts.length;
+  S.settings.freq = opts[i]; save(); render();
+}
+function log(text){
+  S.activity.unshift({text, time:'刚刚'});
+  S.activity = S.activity.slice(0,20);
+}
+
+/* ================= 添加收藏 ================= */
+function pickType(el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  S.addType = el.dataset.t;
+  $('#fContentLabel').textContent = {link:'链接', text:'文本内容', shot:'截图（原型中为占位上传）'}[S.addType];
+  $('#fContent').placeholder = S.addType==='link' ? 'https://……' : (S.addType==='text' ? '粘贴你收藏的文本……' : '点击选择图片（概念演示）');
+}
+function openAdd(){ $('#addMask').classList.add('show'); }
+function closeAdd(){ $('#addMask').classList.remove('show'); }
+function saveAdd(){
+  const title = $('#fTitle').value.trim();
+  if(!title){ toast('先给这条收藏起个名字吧 ✏️'); return; }
+  const c = {
+    id: Date.now(), title,
+    tag: $('#fTag').value, type: S.addType,
+    source: TYPE_NAME[S.addType] + ' · 刚刚收藏',
+    purpose: $('#fPurpose').value.trim(),
+    status:'new', revives:0,
+    points:['（整理环节将在此生成摘要要点）','支持人工修正与补充','可一键转为行动待办'],
+  };
+  S.collections.unshift(c);
+  log('添加了新收藏「'+title+'」');
+  closeAdd();
+  $('#fTitle').value=''; $('#fContent').value=''; $('#fPurpose').value='';
+  toast('已存入收藏库！等它在对的时机被唤醒 🌱');
+  save(); S.tab='lib'; render();
+}
+$('#addMask').addEventListener('click', e=>{ if(e.target.id==='addMask') closeAdd(); });
+$('#detailMask').addEventListener('click', e=>{ if(e.target.id==='detailMask') closeDetail(); });
+
+/* ================= 启动 ================= */
+(function boot(){
+  const wrap = $('#loadSegs');
+  let i=0, total=12;
+  for(let k=0;k<total;k++){ const s=document.createElement('i'); wrap.appendChild(s); }
+  const tm = setInterval(()=>{
+    if(i<total){ wrap.children[i].classList.add('on'); i++; }
+    else{
+      clearInterval(tm);
+      $('#loader').classList.add('hide');
+      $('#goalPill').textContent = '🎯 本周目标：' + goal();
+      render();
+    }
+  }, 80);
+})();
+</script>
+</body>
+</html>
